@@ -56,9 +56,7 @@ export class ShaderCanvas<TUniforms extends ShaderUniforms = ShaderUniforms> ext
   private attachPointerObserver(observers: InputObservers): void {
     observers.pointer.onUp(() => {
       const state = observers.pointer.getState()
-      if (!state.active) {
-        return
-      }
+      if (!state.active) return
       const distance = euclideanDistance(state.position, state.previousPosition)
       this.points.push(distance)
       if (this.points.length > 10) {
@@ -102,9 +100,7 @@ export class ShaderCanvas<TUniforms extends ShaderUniforms = ShaderUniforms> ext
   ): void {
     observers.url.onUrlChange(() => {
       const imageUrl = window.location.hash.slice(1)
-      if (imageUrl.length === 0) {
-        return
-      }
+      if (imageUrl.length === 0) return
       void this.setImage(imageUrl)
     })
 

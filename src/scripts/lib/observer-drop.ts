@@ -5,23 +5,17 @@ const extractImageUrlFromDataTransfer = (dataTransfer: DataTransfer): string | n
       .split(/\r?\n/u)
       .map((line) => line.trim())
       .find((line) => line.length > 0 && !line.startsWith('#'))
-    if (firstUri !== undefined) {
-      return firstUri
-    }
+    if (firstUri !== undefined) return firstUri
   }
 
   const html = dataTransfer.getData('text/html')
   if (html.length > 0) {
     const srcMatch = /<img[^>]+src=["']([^"']+)["']/iu.exec(html)
-    if (srcMatch?.[1] !== undefined) {
-      return srcMatch[1]
-    }
+    if (srcMatch?.[1] !== undefined) return srcMatch[1]
   }
 
   const plainText = dataTransfer.getData('text/plain').trim()
-  if (/^(?:https?:\/\/|data:image\/)/iu.test(plainText)) {
-    return plainText
-  }
+  if (/^(?:https?:\/\/|data:image\/)/iu.test(plainText)) return plainText
 
   return null
 }
@@ -52,9 +46,7 @@ export class ImageDropObserver {
   onFileDrop(callback: (file: File) => void): this {
     this.addPreventedListener('drop', (event) => {
       const file = event.dataTransfer?.files[0]
-      if (!file) {
-        return
-      }
+      if (!file) return
       callback(file)
     })
     return this
@@ -63,13 +55,9 @@ export class ImageDropObserver {
   onUrlDrop(callback: (url: string) => void): this {
     this.addPreventedListener('drop', (event) => {
       const { dataTransfer } = event
-      if (!dataTransfer || dataTransfer.files.length > 0) {
-        return
-      }
+      if (!dataTransfer || dataTransfer.files.length > 0) return
       const url = extractImageUrlFromDataTransfer(dataTransfer)
-      if (url !== null) {
-        callback(url)
-      }
+      if (url !== null) callback(url)
     })
     return this
   }
