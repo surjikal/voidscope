@@ -40,7 +40,9 @@ export class KaleidoscopeShader extends ShaderCanvas<KaleidoscopeUniforms> {
   }
 
   onKeyPress(event: KeyboardEvent): void {
-    if (event.key === ' ') this.running = !this.running
+    if (event.code !== 'Space' || event.repeat) return
+    event.preventDefault()
+    this.running = !this.running
   }
 
   private getSpeed(speed: number, friction: number): number {
@@ -69,9 +71,9 @@ export class KaleidoscopeShader extends ShaderCanvas<KaleidoscopeUniforms> {
 
     const pointer = this.observers?.pointer.getState()
 
-    if (pointer?.active !== true) {
-      this.uniforms.frame.value.x += this.running || isMoving ? this.uniforms.speed.value.x : 0
-      this.uniforms.frame.value.y += this.running || isMoving ? this.uniforms.speed.value.y : 0
+    if (this.running && pointer?.active !== true) {
+      this.uniforms.frame.value.x += this.uniforms.speed.value.x
+      this.uniforms.frame.value.y += this.uniforms.speed.value.y
     }
   }
 

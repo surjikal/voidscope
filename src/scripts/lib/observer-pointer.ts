@@ -31,6 +31,7 @@ const getPercentagePositionFromMouseEvent = (event: MouseEvent): Vector2D => {
 
 export class PointerObserver {
   private readonly element: HTMLElement
+  private readonly window: Window
   private readonly cleanups: (() => void)[] = []
   private readonly state: PointerObserverState = {
     position: { x: 0, y: 0 },
@@ -45,8 +46,9 @@ export class PointerObserver {
     startPosition: { x: 0, y: 0 },
   }
 
-  constructor(element: HTMLElement) {
+  constructor(element: HTMLElement, window: Window) {
     this.element = element
+    this.window = window
     this.onUp(() => {
       this.state.active = false
     })
@@ -74,9 +76,9 @@ export class PointerObserver {
   }
 
   onUp(callback: (event: MouseEvent) => void): this {
-    this.element.addEventListener('mouseup', callback)
+    this.window.addEventListener('mouseup', callback)
     this.cleanups.push(() => {
-      this.element.removeEventListener('mouseup', callback)
+      this.window.removeEventListener('mouseup', callback)
     })
     return this
   }

@@ -13,8 +13,8 @@ export class InputObservers {
 
   constructor(el: HTMLElement, window: Window) {
     this.url = new URLObserver(window)
-    this.keyboard = new KeyboardObserver(el)
-    this.pointer = new PointerObserver(el)
+    this.keyboard = new KeyboardObserver(window)
+    this.pointer = new PointerObserver(el, window)
     this.drop = new ImageDropObserver(el)
     this.size = new SizeObserver(el)
   }
