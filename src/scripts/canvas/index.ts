@@ -59,9 +59,7 @@ export class ShaderCanvas<TUniforms extends ShaderUniforms = ShaderUniforms> ext
       if (!state.active) return
       const distance = euclideanDistance(state.position, state.previousPosition)
       this.points.push(distance)
-      if (this.points.length > 10) {
-        this.points = this.points.slice(1)
-      }
+      if (this.points.length > 10) this.points = this.points.slice(1)
     })
   }
 
@@ -169,9 +167,7 @@ export class ShaderCanvas<TUniforms extends ShaderUniforms = ShaderUniforms> ext
 
   detach(): void {
     const canvas = this.graphics.getElement()
-    if (this.el?.contains(canvas) === true) {
-      canvas.remove()
-    }
+    if (this.el?.contains(canvas) === true) canvas.remove()
     this.observers?.detach()
     this.observers = null
     this.el = null

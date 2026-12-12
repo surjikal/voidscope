@@ -20,13 +20,9 @@ const getPositionFromMouseEvent = (event: MouseEvent): Vector2D => ({
 })
 
 const getPercentagePositionFromMouseEvent = (event: MouseEvent): Vector2D => {
-  if (!(event.target instanceof Element)) {
-    return { x: 0, y: 0 }
-  }
+  if (!(event.target instanceof Element)) return { x: 0, y: 0 }
   const { width, height } = event.target.getBoundingClientRect()
-  if (width === 0 || height === 0) {
-    return { x: 0, y: 0 }
-  }
+  if (width === 0 || height === 0) return { x: 0, y: 0 }
   return {
     x: Math.floor(event.clientX / width),
     y: Math.floor(event.clientY / height),
@@ -69,9 +65,7 @@ export class PointerObserver {
       this.state.previousPosition.y = this.state.position.y
       this.state.position.x = position.x
       this.state.position.y = position.y
-      if (!this.state.active) {
-        return
-      }
+      if (!this.state.active) return
       this.drag.offset.x = position.x - this.drag.startPosition.x
       this.drag.offset.y = position.y - this.drag.startPosition.y
       this.state.offset.x = this.drag.startOffset.x + this.drag.offset.x

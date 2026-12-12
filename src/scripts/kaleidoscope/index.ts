@@ -40,15 +40,11 @@ export class KaleidoscopeShader extends ShaderCanvas<KaleidoscopeUniforms> {
   }
 
   onKeyPress(event: KeyboardEvent): void {
-    if (event.key === ' ') {
-      this.running = !this.running
-    }
+    if (event.key === ' ') this.running = !this.running
   }
 
   private getSpeed(speed: number, friction: number): number {
-    if (Math.abs(speed) <= friction) {
-      return 0
-    }
+    if (Math.abs(speed) <= friction) return 0
     const signedFriction = speed > 0 ? friction : -friction
     return speed - signedFriction
   }
@@ -87,67 +83,43 @@ export class KaleidoscopeShader extends ShaderCanvas<KaleidoscopeUniforms> {
   }
 
   updateAxisFromKeyboardState(state: KeyboardObserverState): void {
-    if (state['ShiftLeft'] === true) {
-      return
-    }
+    if (state['ShiftLeft'] === true) return
     let value = this.uniforms.axis.value
 
-    if (state['KeyQ'] === true) {
-      value += 0.1
-    }
-    if (state['KeyE'] === true) {
-      value = Math.max(2, value - 0.1)
-    }
+    if (state['KeyQ'] === true) value += 0.1
+    if (state['KeyE'] === true) value = Math.max(2, value - 0.1)
 
     this.uniforms.axis.value = value
   }
 
   updateStretch(state: KeyboardObserverState): void {
     let value = this.uniforms.stretch.value.y
-    if (state['KeyD'] === true) {
-      value += 0.01
-    }
-    if (state['KeyA'] === true) {
-      value = Math.abs(value - 0.01)
-    }
+    if (state['KeyD'] === true) value += 0.01
+    if (state['KeyA'] === true) value = Math.abs(value - 0.01)
     this.uniforms.stretch.value.y = value
   }
 
   updateZoomFromKeyboardState(state: KeyboardObserverState): void {
     const increment = state['ShiftLeft'] === true ? 0.1 : 0.01
     let value = this.uniforms.zoom.value.x
-    if (state['KeyW'] === true) {
-      value -= increment
-    }
-    if (state['KeyS'] === true) {
-      value += increment
-    }
+    if (state['KeyW'] === true) value -= increment
+    if (state['KeyS'] === true) value += increment
     this.uniforms.zoom.value.x = value
     this.uniforms.zoom.value.y = value
   }
 
   updateSpeedFromKeyboardState(state: KeyboardObserverState): void {
-    if (!this.running) {
-      return
-    }
+    if (!this.running) return
     const increment = state['ShiftLeft'] === true ? 0.0002 : 0.000_05
 
     let speedX = this.uniforms.speed.value.x
-    if (state['ArrowRight'] === true) {
-      speedX -= increment
-    }
-    if (state['ArrowLeft'] === true) {
-      speedX += increment
-    }
+    if (state['ArrowRight'] === true) speedX -= increment
+    if (state['ArrowLeft'] === true) speedX += increment
     this.uniforms.speed.value.x = speedX
 
     let speedY = this.uniforms.speed.value.y
-    if (state['ArrowUp'] === true) {
-      speedY -= increment
-    }
-    if (state['ArrowDown'] === true) {
-      speedY += increment
-    }
+    if (state['ArrowUp'] === true) speedY -= increment
+    if (state['ArrowDown'] === true) speedY += increment
     this.uniforms.speed.value.y = speedY
   }
 }
