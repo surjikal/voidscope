@@ -80,14 +80,18 @@ export class ShaderCanvas<TUniforms extends ShaderUniforms = ShaderUniforms> ext
       .onDragLeave(() => {
         canvas.style.filter = 'blur(0px)'
       })
-      .onFileDrop((dataUrl) => {
+      .onFileDrop((file) => {
         canvas.style.filter = 'blur(0px)'
-        void this.setImage(dataUrl)
+        void this.setImageFromFile(file)
       })
       .onUrlDrop((url) => {
         canvas.style.filter = 'blur(0px)'
-        void this.setImage(url)
-        window.location.hash = `#${url}`
+        const nextHash = `#${url}`
+        if (window.location.hash === nextHash) {
+          void this.setImage(url)
+        } else {
+          window.location.hash = nextHash
+        }
       })
   }
 
@@ -179,14 +183,32 @@ export class ShaderCanvas<TUniforms extends ShaderUniforms = ShaderUniforms> ext
 
   async setImage(imageUrl: string): Promise<void> {
     const loader = new THREE.TextureLoader()
+    loader.setCrossOrigin('anonymous')
     const texture = await loader.loadAsync(imageUrl)
     this.setTexture(texture)
   }
 
+  async setImageFromFile(file: File): Promise<void> {
+    const objectUrl = URL.createObjectURL(file)
+    try {
+      await this.setImage(objectUrl)
+    } finally {
+      URL.revokeObjectURL(objectUrl)
+    }
+  }
+
   setTexture(texture: THREE.Texture): void {
     const image: unknown = texture.image
-    const width = image instanceof HTMLImageElement ? image.naturalWidth : 0
-    const height = image instanceof HTMLImageElement ? image.naturalHeight : 0
+    if (
+      !(image instanceof HTMLImageElement) ||
+      image.naturalWidth === 0 ||
+      image.naturalHeight === 0
+    ) {
+      texture.dispose()
+      throw new Error('Cannot bind WebGL texture: image is not loaded.')
+    }
+
+    this.uniforms.texture.value?.dispose()
 
     texture.anisotropy = 1
     texture.format = THREE.RGBAFormat
@@ -198,6 +220,6 @@ export class ShaderCanvas<TUniforms extends ShaderUniforms = ShaderUniforms> ext
     texture.wrapT = THREE.RepeatWrapping
 
     this.uniforms.texture.value = texture
-    this.uniforms.imageResolution.value.set(width, height)
+    this.uniforms.imageResolution.value.set(image.naturalWidth, image.naturalHeight)
   }
 }
