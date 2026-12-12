@@ -1,17 +1,37 @@
-export interface ImageDropObserverOptions {
-  timeout?: number
-}
+const extractImageUrlFromDataTransfer = (dataTransfer: DataTransfer): string | null => {
+  const uriList = dataTransfer.getData('text/uri-list')
+  if (uriList.length > 0) {
+    const firstUri = uriList
+      .split(/\r?\n/u)
+      .map((line) => line.trim())
+      .find((line) => line.length > 0 && !line.startsWith('#'))
+    if (firstUri !== undefined) {
+      return firstUri
+    }
+  }
 
-const DEFAULT_TIMEOUT_MS = 10_000
+  const html = dataTransfer.getData('text/html')
+  if (html.length > 0) {
+    const srcMatch = /<img[^>]+src=["']([^"']+)["']/iu.exec(html)
+    if (srcMatch?.[1] !== undefined) {
+      return srcMatch[1]
+    }
+  }
+
+  const plainText = dataTransfer.getData('text/plain').trim()
+  if (/^(?:https?:\/\/|data:image\/)/iu.test(plainText)) {
+    return plainText
+  }
+
+  return null
+}
 
 export class ImageDropObserver {
   private readonly target: HTMLElement
-  private readonly timeoutMs: number
   private readonly cleanups: (() => void)[] = []
 
-  constructor(target: HTMLElement, options?: ImageDropObserverOptions) {
+  constructor(target: HTMLElement) {
     this.target = target
-    this.timeoutMs = options?.timeout ?? DEFAULT_TIMEOUT_MS
   }
 
   onDragEnter(callback: (event: DragEvent) => void): this {
@@ -29,22 +49,26 @@ export class ImageDropObserver {
     return this
   }
 
-  onFileDrop(callback: (dataUrl: string) => void): this {
+  onFileDrop(callback: (file: File) => void): this {
     this.addPreventedListener('drop', (event) => {
       const file = event.dataTransfer?.files[0]
       if (!file) {
         return
       }
-      void this.readFile(file).then(callback)
+      callback(file)
     })
     return this
   }
 
   onUrlDrop(callback: (url: string) => void): this {
     this.addPreventedListener('drop', (event) => {
-      const item = event.dataTransfer?.items[0]
-      if (item?.kind === 'string') {
-        item.getAsString(callback)
+      const { dataTransfer } = event
+      if (!dataTransfer || dataTransfer.files.length > 0) {
+        return
+      }
+      const url = extractImageUrlFromDataTransfer(dataTransfer)
+      if (url !== null) {
+        callback(url)
       }
     })
     return this
@@ -69,44 +93,6 @@ export class ImageDropObserver {
     this.target.addEventListener(eventName, handler, false)
     this.cleanups.push(() => {
       this.target.removeEventListener(eventName, handler, false)
-    })
-  }
-
-  private readFile(file: Blob): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader()
-      let settled = false
-      const timer = setTimeout(() => {
-        if (settled) {
-          return
-        }
-        settled = true
-        reject(new Error('Read file timeout.'))
-      }, this.timeoutMs)
-
-      reader.addEventListener('load', () => {
-        if (settled) {
-          return
-        }
-        settled = true
-        clearTimeout(timer)
-        if (typeof reader.result === 'string') {
-          resolve(reader.result)
-        } else {
-          reject(new Error('Expected file reader result to be a string.'))
-        }
-      })
-
-      reader.addEventListener('error', () => {
-        if (settled) {
-          return
-        }
-        settled = true
-        clearTimeout(timer)
-        reject(reader.error ?? new Error('Failed to read dropped file.'))
-      })
-
-      reader.readAsDataURL(file)
     })
   }
 }
