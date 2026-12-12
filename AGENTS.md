@@ -8,6 +8,7 @@
   - Write clear, descriptive variable and function names.
   - Use DRY & clean code principles.
   - Use `IIFE` to encapsulate logic for variable assignment.
+  - Collapse simple single-statement guards onto one line (e.g. `if (!foo) return` instead of a multi-line block).
   - Don't write parrot comments.
   - Structure code so its intent is obvious.
   - Comments should be avoided as much as possible.
