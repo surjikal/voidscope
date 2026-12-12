@@ -1,34 +1,46 @@
-import { HTMLElementInputWatcher } from "./input";
-import { InputEventListenerCallback } from "./InputEventListener";
+export type KeyboardObserverState = Record<string, boolean>
 
-export type KeyboardObserverState = { [keyboardEventCode: string]: boolean };
-
-export class KeyboardObserver extends HTMLElementInputWatcher {
-  protected state: KeyboardObserverState = {};
+export class KeyboardObserver {
+  private readonly element: HTMLElement
+  private readonly state: KeyboardObserverState = {}
+  private readonly cleanups: (() => void)[] = []
 
   constructor(element: HTMLElement) {
-    super(element);
-    this.onKeyDown(this._updateState.bind(this, true));
-    this.onKeyUp(this._updateState.bind(this, false));
+    this.element = element
+    const handleKeyDown = (event: KeyboardEvent) => {
+      this.state[event.code] = true
+    }
+    const handleKeyUp = (event: KeyboardEvent) => {
+      this.state[event.code] = false
+    }
+    this.element.addEventListener('keydown', handleKeyDown)
+    this.element.addEventListener('keyup', handleKeyUp)
+    this.cleanups.push(
+      () => {
+        this.element.removeEventListener('keydown', handleKeyDown)
+      },
+      () => {
+        this.element.removeEventListener('keyup', handleKeyUp)
+      },
+    )
   }
 
-  onKeyPress(callback: InputEventListenerCallback) {
-    this.listener?.add("keypress", callback);
+  onKeyPress(callback: (event: KeyboardEvent) => void): this {
+    this.element.addEventListener('keydown', callback)
+    this.cleanups.push(() => {
+      this.element.removeEventListener('keydown', callback)
+    })
+    return this
   }
 
-  getState() {
-    return this.state;
+  getState(): KeyboardObserverState {
+    return this.state
   }
 
-  protected onKeyDown(callback: InputEventListenerCallback) {
-    this.listener?.add("keydown", callback);
-  }
-
-  protected onKeyUp(callback: InputEventListenerCallback) {
-    this.listener?.add("keyup", callback);
-  }
-
-  private _updateState(value: boolean, event: KeyboardEvent) {
-    this.state[event.code] = value;
+  detach(): void {
+    for (const cleanup of this.cleanups) {
+      cleanup()
+    }
+    this.cleanups.length = 0
   }
 }

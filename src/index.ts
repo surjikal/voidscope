@@ -1,19 +1,10 @@
-import { KaleidoscopeShader } from "./scripts/kaleidoscope";
-import imageCity from "url:./images/bg/city.webp";
+import imageCity from './images/bg/city.webp'
+import { KaleidoscopeShader } from './scripts/kaleidoscope'
 
-// This dude is cool:
-// https://unsplash.com/photos/qJfznuTMAYA
+const defaultImage = imageCity
+const hashImage = window.location.hash.slice(1)
+const initialImage = hashImage.length > 0 ? hashImage : defaultImage
 
-const images = [
-  imageCity
-];
-
-const app = async (document: Document, window: Window) => {
-  const el = document.body;
-  const shader = new KaleidoscopeShader(el, window);
-  const image = window.location.hash?.slice(1) || images[0]
-  await shader.setImage(image);
-  shader.start();
-};
-
-app(document, window);
+const shader = new KaleidoscopeShader(document.body, window)
+await shader.setImage(initialImage)
+shader.start()

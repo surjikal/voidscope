@@ -1,96 +1,116 @@
-import { HTMLElementInputWatcher } from "./input";
-import { InputEventListenerCallback } from "./InputEventListener";
-import { Vector } from "./math";
+import type { Vector2D } from './math'
 
-
-class PointerDragState {
-  offset        : Vector = { x: 0.0, y: 0.0 };
-  startOffset   : Vector = { x: 0.0, y: 0.0 };
-  startPosition : Vector = { x: 0.0, y: 0.0 };
+interface PointerDragState {
+  offset: Vector2D
+  startOffset: Vector2D
+  startPosition: Vector2D
 }
 
-export class PointerObserverState {
-  position         : Vector = { x: 0.0, y: 0.0 };
-  previousPosition : Vector = { x: 0.0, y: 0.0 };
-  percentPosition  : Vector = { x: 0.0, y: 0.0 };
-  offset           : Vector = { x: 0.0, y: 0.0 };
-  active           : boolean = false;
+export interface PointerObserverState {
+  position: Vector2D
+  previousPosition: Vector2D
+  percentPosition: Vector2D
+  offset: Vector2D
+  active: boolean
 }
 
-export class PointerObserverOptions {
-  ratio: number = 1;
+const getPositionFromMouseEvent = (event: MouseEvent): Vector2D => ({
+  x: Math.floor(event.clientX),
+  y: Math.floor(event.clientY),
+})
+
+const getPercentagePositionFromMouseEvent = (event: MouseEvent): Vector2D => {
+  if (!(event.target instanceof Element)) {
+    return { x: 0, y: 0 }
+  }
+  const { width, height } = event.target.getBoundingClientRect()
+  if (width === 0 || height === 0) {
+    return { x: 0, y: 0 }
+  }
+  return {
+    x: Math.floor(event.clientX / width),
+    y: Math.floor(event.clientY / height),
+  }
 }
 
-export class PointerObserver extends HTMLElementInputWatcher {
-  protected state: PointerObserverState;
-  protected drag:  PointerDragState;
-
-  constructor(element: HTMLElement, options?: PointerObserverOptions) {
-    super(element, options);
-    this.state = new PointerObserverState();
-    this.drag = new PointerDragState();
-    this.onUp(this._onUp.bind(this));
-    this.onDown(this._onDown.bind(this));
-    this.onMove(this._onMove.bind(this));
+export class PointerObserver {
+  private readonly element: HTMLElement
+  private readonly cleanups: (() => void)[] = []
+  private readonly state: PointerObserverState = {
+    position: { x: 0, y: 0 },
+    previousPosition: { x: 0, y: 0 },
+    percentPosition: { x: 0, y: 0 },
+    offset: { x: 0, y: 0 },
+    active: false,
+  }
+  private readonly drag: PointerDragState = {
+    offset: { x: 0, y: 0 },
+    startOffset: { x: 0, y: 0 },
+    startPosition: { x: 0, y: 0 },
   }
 
-  onUp(callback: InputEventListenerCallback) {
-    this.listener?.add("mouseup", callback);
-    return this;
+  constructor(element: HTMLElement) {
+    this.element = element
+    this.onUp(() => {
+      this.state.active = false
+    })
+    this.onDown((event) => {
+      const position = getPositionFromMouseEvent(event)
+      this.state.active = true
+      this.state.position = { ...position }
+      this.state.percentPosition = getPercentagePositionFromMouseEvent(event)
+      this.drag.offset = { x: 0, y: 0 }
+      this.drag.startOffset = { ...this.state.offset }
+      this.drag.startPosition = { ...position }
+    })
+    this.onMove((event) => {
+      const position = getPositionFromMouseEvent(event)
+      this.state.previousPosition.x = this.state.position.x
+      this.state.previousPosition.y = this.state.position.y
+      this.state.position.x = position.x
+      this.state.position.y = position.y
+      if (!this.state.active) {
+        return
+      }
+      this.drag.offset.x = position.x - this.drag.startPosition.x
+      this.drag.offset.y = position.y - this.drag.startPosition.y
+      this.state.offset.x = this.drag.startOffset.x + this.drag.offset.x
+      this.state.offset.y = this.drag.startOffset.y + this.drag.offset.y
+    })
   }
 
-  onDown(callback: InputEventListenerCallback) {
-    this.listener?.add("mousedown", callback);
-    return this;
+  onUp(callback: (event: MouseEvent) => void): this {
+    this.element.addEventListener('mouseup', callback)
+    this.cleanups.push(() => {
+      this.element.removeEventListener('mouseup', callback)
+    })
+    return this
   }
 
-  onMove(callback: InputEventListenerCallback) {
-    this.listener?.add("mousemove", callback);
-    return this;
+  onDown(callback: (event: MouseEvent) => void): this {
+    this.element.addEventListener('mousedown', callback)
+    this.cleanups.push(() => {
+      this.element.removeEventListener('mousedown', callback)
+    })
+    return this
+  }
+
+  onMove(callback: (event: MouseEvent) => void): this {
+    this.element.addEventListener('mousemove', callback)
+    this.cleanups.push(() => {
+      this.element.removeEventListener('mousemove', callback)
+    })
+    return this
   }
 
   getState(): PointerObserverState {
-    return this.state;
+    return this.state
   }
 
-  private _onUp(event: MouseEvent) {
-    this.state.active = false;
-  }
-
-  private _onDown(event: MouseEvent) {
-    const position = this.getPositionFromMouseEvent(event);
-    const percentPosition = this.getPercentagePositionFromMouseEvent(event);
-    this.state.active = true;
-    this.state.position = Object.assign({}, position);
-    this.state.percentPosition = percentPosition;
-    this.drag.offset = { x: 0, y: 0 };
-    this.drag.startOffset = Object.assign({}, this.state.offset);
-    this.drag.startPosition = Object.assign({}, position);
-  }
-
-  private _onMove(event: MouseEvent) {
-    const position = this.getPositionFromMouseEvent(event);
-    ["x", "y"].forEach(k => {
-      this.state.previousPosition[k] = this.state.position[k];
-      this.state.position[k] = position[k];
-      if (!this.state.active) return;
-      this.drag.offset[k] = position[k] - this.drag.startPosition[k];
-      this.state.offset[k] = this.drag.startOffset[k] + this.drag.offset[k];
-    });
-  }
-
-  private getPositionFromMouseEvent(event: MouseEvent): Vector {
-    let [x, y] = [event.clientX, event.clientY].map(p => {
-      return Math.floor(p * 1.0);
-    });
-    return { x, y };
-  }
-
-  private getPercentagePositionFromMouseEvent(event: any) {
-    const { width, height } = event.target.getBoundingClientRect();
-    return {
-      x: Math.floor(event.clientX / width),
-      y: Math.floor(event.clientY / height)
-    };
+  detach(): void {
+    for (const cleanup of this.cleanups) {
+      cleanup()
+    }
+    this.cleanups.length = 0
   }
 }
