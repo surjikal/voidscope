@@ -1,120 +1,153 @@
-import { Vector2 } from "three";
-import { ShaderCanvas } from "../canvas";
-import { KeyboardObserverState } from "../lib/observer-keyboard";
+import { Vector2 } from 'three'
+import type { IUniform } from 'three'
 
-const fragment = require("./kaleidoscope.frag") as string;
-const vertex = require("./kaleidoscope.vert") as string;
+import { ShaderCanvas } from '../canvas'
+import type { ShaderUniforms } from '../canvas'
+import type { ShaderSource } from '../canvas/graphics'
+import type { KeyboardObserverState } from '../lib/observer-keyboard'
+import fragment from './kaleidoscope.frag?raw'
+import vertex from './kaleidoscope.vert?raw'
 
-export class KaleidoscopeShader extends ShaderCanvas {
-  running = true;
-  pointerSpeed = 0;
-  friction = 0.0000005;
+type KaleidoscopeUniforms = ShaderUniforms & {
+  axis: IUniform<number>
+  zoom: IUniform<Vector2>
+  frame: IUniform<Vector2>
+  stretch: IUniform<Vector2>
+  speed: IUniform<Vector2>
+}
+
+export class KaleidoscopeShader extends ShaderCanvas<KaleidoscopeUniforms> {
+  running = true
+  pointerSpeed = 0
+  friction = 0.000_000_5
 
   constructor(el: HTMLElement, window: Window) {
-    super(el, window);
-    this.observers?.keyboard.onKeyPress(this.onKeyPress.bind(this));
+    super(el, window, {
+      ...ShaderCanvas.buildBaseUniforms(window.devicePixelRatio || 1),
+      axis: { value: 12 },
+      zoom: { value: new Vector2(1, 1) },
+      frame: { value: new Vector2(0, 0) },
+      stretch: { value: new Vector2(0, 0.65) },
+      speed: { value: new Vector2(-0.0002, 0.000_05) },
+    })
+    this.observers?.keyboard.onKeyPress((event) => {
+      this.onKeyPress(event)
+    })
   }
 
-  getUniforms() {
-    let uniforms = super.getUniforms() as any;
-    uniforms.axis = { type: "f", value: 12.0 };
-    uniforms.zoom = { type: "v2", value: new Vector2(1.0, 1.0) };
-    uniforms.frame = { type: "v2", value: new Vector2(0.0, 0.0) };
-    uniforms.stretch = { type: "v2", value: new Vector2(0.0, 0.65) };
-    uniforms.speed = {
-      type: "v2",
-      value: new Vector2(-0.0002, 0.00005)
-    };
-    return uniforms;
+  override getShader(): ShaderSource {
+    return { vertex, fragment }
   }
 
-  getShader() {
-    return { vertex, fragment };
+  onKeyPress(event: KeyboardEvent): void {
+    if (event.key === ' ') {
+      this.running = !this.running
+    }
   }
 
-  onKeyPress(event: KeyboardEvent) {
-    if (event.key == " ") this.running = !this.running;
+  private getSpeed(speed: number, friction: number): number {
+    if (Math.abs(speed) <= friction) {
+      return 0
+    }
+    const signedFriction = speed > 0 ? friction : -friction
+    return speed - signedFriction
   }
 
-  private getSpeed(speed: number, friction: number) {
-    if (Math.abs(speed) <= friction) return 0;
-    friction = speed > 0 ? friction : -friction;
-    speed = speed - friction;
-    return speed;
-  }
+  override update(): void {
+    super.update()
 
-  update() {
-    super.update();
+    const keyboard = this.observers?.keyboard.getState()
+    const isMoving =
+      keyboard?.['ArrowUp'] === true ||
+      keyboard?.['ArrowDown'] === true ||
+      keyboard?.['ArrowLeft'] === true ||
+      keyboard?.['ArrowRight'] === true
 
-    const keyboard = this.observers?.keyboard.getState();
-
-    const isMoving = keyboard && (
-      keyboard.ArrowUp ||
-      keyboard.ArrowDown ||
-      keyboard.ArrowLeft ||
-      keyboard.ArrowRight);
-
-    const friction = isMoving ? this.friction : 0;
+    const friction = isMoving ? this.friction : 0
 
     if (!isMoving && this.running) {
-      const { x, y } = this.uniforms.speed.value;
-      this.uniforms.speed.value.x = this.getSpeed(x, friction);
-      this.uniforms.speed.value.y = this.getSpeed(y, friction);
+      const { x, y } = this.uniforms.speed.value
+      this.uniforms.speed.value.x = this.getSpeed(x, friction)
+      this.uniforms.speed.value.y = this.getSpeed(y, friction)
     }
 
-    const pointer = this.observers?.pointer.getState();
+    const pointer = this.observers?.pointer.getState()
 
-    if (!pointer || !pointer.active) {
-      this.uniforms.frame.value.x += (this.running || isMoving) ? this.uniforms.speed.value.x : 0.0;
-      this.uniforms.frame.value.y += (this.running || isMoving) ? this.uniforms.speed.value.y : 0.0;
+    if (pointer?.active !== true) {
+      this.uniforms.frame.value.x += this.running || isMoving ? this.uniforms.speed.value.x : 0
+      this.uniforms.frame.value.y += this.running || isMoving ? this.uniforms.speed.value.y : 0
     }
   }
 
-  updateKeyboard(state: KeyboardObserverState) {
-    this.updateStretch(state);
-    this.updateAxisFromKeyboardState(state);
-    this.updateZoomFromKeyboardState(state);
-    this.updateSpeedFromKeyboardState(state);
+  override updateKeyboard(state: KeyboardObserverState): void {
+    this.updateStretch(state)
+    this.updateAxisFromKeyboardState(state)
+    this.updateZoomFromKeyboardState(state)
+    this.updateSpeedFromKeyboardState(state)
   }
 
-  updateAxisFromKeyboardState(state: KeyboardObserverState) {
-    if (state.ShiftLeft) return;
-    var value = this.uniforms.axis.value;
+  updateAxisFromKeyboardState(state: KeyboardObserverState): void {
+    if (state['ShiftLeft'] === true) {
+      return
+    }
+    let value = this.uniforms.axis.value
 
-    if (state.KeyQ) value = value + 0.1;
-    if (state.KeyE) value = Math.max(2, value - 0.1);
+    if (state['KeyQ'] === true) {
+      value += 0.1
+    }
+    if (state['KeyE'] === true) {
+      value = Math.max(2, value - 0.1)
+    }
 
-    this.uniforms.axis.value = value;
+    this.uniforms.axis.value = value
   }
 
-  updateStretch(state: KeyboardObserverState) {
-    var value = this.uniforms.stretch.value.y;
-    if (state.KeyD) value = value + 0.01;
-    if (state.KeyA) value = Math.abs(value - 0.01);
-    this.uniforms.stretch.value.y = value;
+  updateStretch(state: KeyboardObserverState): void {
+    let value = this.uniforms.stretch.value.y
+    if (state['KeyD'] === true) {
+      value += 0.01
+    }
+    if (state['KeyA'] === true) {
+      value = Math.abs(value - 0.01)
+    }
+    this.uniforms.stretch.value.y = value
   }
 
-  updateZoomFromKeyboardState(state: KeyboardObserverState) {
-    let increment = state.ShiftLeft ? 0.1 : 0.01;
-    let value = this.uniforms.zoom.value.x;
-    if (state.KeyW) value = value - increment;
-    if (state.KeyS) value = value + increment;
-    this.uniforms.zoom.value.x = value;
-    this.uniforms.zoom.value.y = value;
+  updateZoomFromKeyboardState(state: KeyboardObserverState): void {
+    const increment = state['ShiftLeft'] === true ? 0.1 : 0.01
+    let value = this.uniforms.zoom.value.x
+    if (state['KeyW'] === true) {
+      value -= increment
+    }
+    if (state['KeyS'] === true) {
+      value += increment
+    }
+    this.uniforms.zoom.value.x = value
+    this.uniforms.zoom.value.y = value
   }
 
-  updateSpeedFromKeyboardState(state: KeyboardObserverState) {
-    if (!this.running) return;
-    let increment = state.ShiftLeft ? 0.0002 : 0.00005;
+  updateSpeedFromKeyboardState(state: KeyboardObserverState): void {
+    if (!this.running) {
+      return
+    }
+    const increment = state['ShiftLeft'] === true ? 0.0002 : 0.000_05
 
-    let value = this.uniforms.speed.value.x;
-    if (state.ArrowRight) value = value - increment;
-    if (state.ArrowLeft) value = value + increment;
-    this.uniforms.speed.value.x = value;
+    let speedX = this.uniforms.speed.value.x
+    if (state['ArrowRight'] === true) {
+      speedX -= increment
+    }
+    if (state['ArrowLeft'] === true) {
+      speedX += increment
+    }
+    this.uniforms.speed.value.x = speedX
 
-    value = this.uniforms.speed.value.y;
-    if (state.ArrowUp) value = value - increment;
-    if (state.ArrowDown) value = value + increment;
-    this.uniforms.speed.value.y = value;
+    let speedY = this.uniforms.speed.value.y
+    if (state['ArrowUp'] === true) {
+      speedY -= increment
+    }
+    if (state['ArrowDown'] === true) {
+      speedY += increment
+    }
+    this.uniforms.speed.value.y = speedY
   }
 }

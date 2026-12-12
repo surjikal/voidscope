@@ -7,7 +7,7 @@ https://surjikal.github.io/voidscope
 ## hotkeys
 
 | key        | action                       |
-|------------|------------------------------|
+| ---------- | ---------------------------- |
 | spacebar   | pause                        |
 | mouse drag | translate X / Y              |
 | arrow keys | speed X / Y                  |

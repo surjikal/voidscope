@@ -16,18 +16,21 @@ body {
 body {
   display: flex;
   flex-direction: column;
-  justify-items: stretch;
-  align-items: stretch;
+  place-items: stretch;
 }
 
 canvas {
-  transition: filter 3s ease, opacity 2s ease-in;
+  transition:
+    filter 3s ease,
+    opacity 2s ease-in;
   flex: 1 1 auto;
-  filter: blur(0px);
+  filter: blur(0);
 }
+
 canvas.loading {
   opacity: 0;
 }
+
 canvas:not(.loading) {
   opacity: 1;
 }
