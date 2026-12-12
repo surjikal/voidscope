@@ -14,9 +14,7 @@ export class SizeObserver {
     }
     this.observer = new ResizeObserver((entries) => {
       const rect = entries[0]?.contentRect
-      if (!rect) {
-        return
-      }
+      if (!rect) return
       this.state.width = rect.width
       this.state.height = rect.height
       for (const callback of this.callbacks) {
