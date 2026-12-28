@@ -1,0 +1,3 @@
+.agents/** linguist-vendored
+.githooks/** linguist-generated
+skills-lock.json linguist-generated
