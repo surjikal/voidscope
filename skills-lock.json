@@ -1,36 +1,36 @@
 {
   "skills": {
     "threejs-fundamentals": {
-      "commit": "0e181866f095b5f06d005133876e926515390d95",
-      "computedHash": "268a79c9d3f35bd7deffc65293f4bd1bcc141b496c69b0f67e9886fc28def4b2",
+      "commit": "9dd1234d3a3bbc23be6d0d46bce63c2962b940c6",
+      "computedHash": "b84e9a843942805948af3d5895236764a5fe3905623fc58dcb739b9584f627dd",
       "skillPath": "skills/threejs-fundamentals/SKILL.md",
       "source": "CloudAI-X/threejs-skills",
       "sourceType": "github"
     },
     "threejs-postprocessing": {
-      "commit": "0e181866f095b5f06d005133876e926515390d95",
-      "computedHash": "d64cfe3bd54fe32a7267aa833bdfb320504747576ddc96500e44767792720e86",
+      "commit": "9dd1234d3a3bbc23be6d0d46bce63c2962b940c6",
+      "computedHash": "9063645a48892eb79dcf9b2a7995befdb05c36913cdaa4ce309dca7d73cb77a9",
       "skillPath": "skills/threejs-postprocessing/SKILL.md",
       "source": "CloudAI-X/threejs-skills",
       "sourceType": "github"
     },
     "threejs-shaders": {
-      "commit": "0e181866f095b5f06d005133876e926515390d95",
-      "computedHash": "4ba49c86b4233fb1fb4321509fd7baefaf05fa139c6ce6090a8ef5096616f38d",
+      "commit": "9dd1234d3a3bbc23be6d0d46bce63c2962b940c6",
+      "computedHash": "8d658b87650699a6620d49696ba5a79bcdd9265f1a9495669e91a12534c51397",
       "skillPath": "skills/threejs-shaders/SKILL.md",
       "source": "CloudAI-X/threejs-skills",
       "sourceType": "github"
     },
     "threejs-textures": {
-      "commit": "0e181866f095b5f06d005133876e926515390d95",
-      "computedHash": "c9d53239206d8d152de16bfa630760f289616c86c43b47e94599be3b19c32d05",
+      "commit": "9dd1234d3a3bbc23be6d0d46bce63c2962b940c6",
+      "computedHash": "8f1c38d0c94a42cdbc7e3bfcf6e69953f317165e88133fc8b0d3631938353149",
       "skillPath": "skills/threejs-textures/SKILL.md",
       "source": "CloudAI-X/threejs-skills",
       "sourceType": "github"
     },
     "typescript-advanced-types": {
-      "commit": "c96b5f6552dba32e4492307493ee613581430715",
-      "computedHash": "34c5b3863fde1fc85981ac583ecaf0140471b374d0b7002ac5bc0bea2cf38b24",
+      "commit": "6bd882757248cbe78282d8625b61fec169bf3045",
+      "computedHash": "b5d0037172e60e7a98f18d6689e0059f247e46fc8e3f75333f5dee1042eb6b81",
       "skillPath": "plugins/javascript-typescript/skills/typescript-advanced-types/SKILL.md",
       "source": "wshobson/agents",
       "sourceType": "github"
